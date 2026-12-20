@@ -11,61 +11,59 @@ using namespace geode::prelude;
 // this time its more compact and actual readable
 // trust me this is WAY WAY better and didnt took that long to do
 
-unsigned int g_backgroundMusicPosition = 0;  // global variable to store background music position
-bool g_customMusicPlayed = false;            // global variable to check if custom music was actually played
+static unsigned int g_backgroundMusicPosition = 0;  // global variable to store background music position
+static bool g_customMusicPlayed = false;            // global variable to check if custom music was actually played
 
-namespace {
-    void storeMenuBGPosition() {
-        FMOD::Channel* channel = nullptr;
-        auto fmod = FMODAudioEngine::sharedEngine();
-        auto result = fmod->m_backgroundMusicChannel->getChannel(0, &channel);
-        if (result == FMOD_OK && channel) {
-            channel->getPosition(&g_backgroundMusicPosition, FMOD_TIMEUNIT_MS);
-            log::info("store menu bg music position: {}", g_backgroundMusicPosition);
+static void storeMenuBGPosition() {
+    FMOD::Channel* channel = nullptr;
+    auto fmod = FMODAudioEngine::sharedEngine();
+    auto result = fmod->m_backgroundMusicChannel->getChannel(0, &channel);
+    if (result == FMOD_OK && channel) {
+        channel->getPosition(&g_backgroundMusicPosition, FMOD_TIMEUNIT_MS);
+        log::info("store menu bg music position: {}", g_backgroundMusicPosition);
+    }
+}
+
+static void restoreMenuBGPosition() {
+    FMOD::Channel* channel = nullptr;
+    auto fmod = FMODAudioEngine::sharedEngine();
+    auto resultBG = fmod->m_backgroundMusicChannel->getChannel(0, &channel);
+    if (resultBG == FMOD_OK && channel) {
+        channel->setPosition(g_backgroundMusicPosition, FMOD_TIMEUNIT_MS);
+        log::info("restore menu bg music position: {}", g_backgroundMusicPosition);
+    }
+}
+
+static void applyPositioning(FMODAudioEngine* fmod, FMOD::Channel* channel, bool playMid, bool randomOffset) {
+    if (!channel)
+        return;
+    if (playMid) {
+        channel->setChannelGroup(fmod->m_backgroundMusicChannel);
+        channel->setPosition(fmod->getMusicLengthMS(0) / 2, FMOD_TIMEUNIT_MS);
+    }
+    if (randomOffset) {
+        unsigned int musicLength = fmod->getMusicLengthMS(0);
+        if (musicLength > 0) {
+            unsigned int randomPosition =
+                geode::utils::random::generate<unsigned int>(0, musicLength - 1);
+            channel->setPosition(randomPosition, FMOD_TIMEUNIT_MS);
+            log::info("random position: {}", randomPosition);
         }
     }
+}
 
-    void restoreMenuBGPosition() {
-        FMOD::Channel* channel = nullptr;
-        auto fmod = FMODAudioEngine::sharedEngine();
-        auto resultBG = fmod->m_backgroundMusicChannel->getChannel(0, &channel);
-        if (resultBG == FMOD_OK && channel) {
-            channel->setPosition(g_backgroundMusicPosition, FMOD_TIMEUNIT_MS);
-            log::info("restore menu bg music position: {}", g_backgroundMusicPosition);
-        }
+static void stopAndRestoreMenuMusicIfCustomPlayed() {
+    if (!g_customMusicPlayed) {
+        log::info("custom music was not played, not stopping music");
+        return;
     }
 
-    void applyPositioning(FMODAudioEngine* fmod, FMOD::Channel* channel, bool playMid, bool randomOffset) {
-        if (!channel)
-            return;
-        if (playMid) {
-            channel->setChannelGroup(fmod->m_backgroundMusicChannel);
-            channel->setPosition(fmod->getMusicLengthMS(0) / 2, FMOD_TIMEUNIT_MS);
-        }
-        if (randomOffset) {
-            unsigned int musicLength = fmod->getMusicLengthMS(0);
-            if (musicLength > 0) {
-                unsigned int randomPosition =
-                    geode::utils::random::generate<unsigned int>(0, musicLength - 1);
-                channel->setPosition(randomPosition, FMOD_TIMEUNIT_MS);
-                log::info("random position: {}", randomPosition);
-            }
-        }
-    }
-
-    void stopAndRestoreMenuMusicIfCustomPlayed() {
-        if (!g_customMusicPlayed) {
-            log::info("custom music was not played, not stopping music");
-            return;
-        }
-
-        log::info("stop custom music when exiting level info");
-        FMODAudioEngine::sharedEngine()->stopAllMusic(true);
-        GameManager::sharedState()->playMenuMusic();
-        restoreMenuBGPosition();
-        g_customMusicPlayed = false;
-    }
-}  // namespace
+    log::info("stop custom music when exiting level info");
+    FMODAudioEngine::sharedEngine()->stopAllMusic(true);
+    GameManager::sharedState()->playMenuMusic();
+    restoreMenuBGPosition();
+    g_customMusicPlayed = false;
+}
 
 class $modify(LevelInfoLayer) {
     void onEnterTransitionDidFinish() {

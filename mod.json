@@ -1,5 +1,5 @@
 {
-	"geode": "6.0.0-beta.1",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -8,9 +8,9 @@
 	},
 	"id": "arcticwoof.level_info_music",
 	"name": "Automatic Preview Music",
-	"version": "v2.0.5",
+	"version": "v2.0.6",
 	"developer": "ArcticWoof",
-	"description": "Plays a preview of the music in level info and edit level screens.",
+	"description": "Automatically plays a preview of the level's music",
 	"tags": [
 		"enhancement",
 		"music"

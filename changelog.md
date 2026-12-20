@@ -1,3 +1,9 @@
+# v2.0.6
+
+- Bump to Geode v6.1.0
+- Updated mod logo
+- Cleanup code
+
 # v2.0.5
 
 - Bump to Geode v6
